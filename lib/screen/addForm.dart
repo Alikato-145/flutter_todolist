@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:todolist/models/dolist.dart';
 import 'package:todolist/screen/Item.dart';
-
+import 'package:todolist/services/api_services.dart';
 class AddForm extends StatefulWidget {
   const AddForm({super.key});
 
@@ -13,6 +13,9 @@ class _AddFormState extends State<AddForm> {
   final _formKey = GlobalKey<FormState>();
   String _topic='';
   String _detail='';
+  final api = ApiService();
+  bool _loading = false;
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -56,9 +59,20 @@ class _AddFormState extends State<AddForm> {
                 _detail=newValue!;
               },
             ),
-            FilledButton(onPressed: (){
+            FilledButton(onPressed:()async{
              if (_formKey.currentState!.validate()) {
               _formKey.currentState!.save();
+              setState(() {
+                _loading=true;
+              });
+              bool success = await api.createTodo(_topic, _detail);
+              setState(() => _loading = false);
+              if(!success){
+                ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text("เกิดข้อผิดพลาดในการบันทึก"))
+              );
+              return;
+              }
               data.add(DoList(topic: _topic, detail: _detail, finish: false));
               _formKey.currentState!.reset();
               Navigator.push(context,
